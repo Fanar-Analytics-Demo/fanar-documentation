@@ -72,25 +72,12 @@ WHERE created_at::text LIKE '2024%'
 
 Nested values keep their structure. If `address` holds `{"city": "Berlin"}` and `tags` holds a list, use `address.city` and `tags[1]`. Lists start at 1.
 
-### Updating Queries Written for SQLite
+### Good to Know
 
-Fanar used SQLite for these queries before it moved to DuckDB. DuckDB is stricter, so some older queries need a change:
-
-| SQLite | DuckDB |
-|---|---|
-| `date('now')` | `current_date` |
-| `datetime('now')` | `now()` |
-| `julianday(b) - julianday(a)` | `date_diff('day', a, b)` |
-| `WHERE name = "Ada"` | `WHERE name = 'Ada'` |
-| `substr(created_at, 1, 7)` on a date | `strftime(created_at, '%Y-%m')` |
-| `created_at LIKE '2024%'` on a date | `year(created_at) = 2024` |
-| `sum(amount)` on numbers mixed with text | `sum(try_cast(amount AS double))` |
-
-Every selected column must also be in `GROUP BY` or inside an aggregate such as `max()`.
-
-:::warning
-Dividing whole numbers now keeps the decimals: `5 / 2` returns `2.5`, where SQLite returned `2`. These queries still run, so check any that divide. Use `5 // 2` for whole-number division.
-:::
+- Dividing whole numbers keeps the decimals: `5 / 2` returns `2.5`. Use `5 // 2` for whole-number division.
+- Use single quotes for text: `WHERE name = 'Ada'`. Double quotes are for column names.
+- Every selected column must also be in `GROUP BY` or inside an aggregate such as `max()`.
+- To work with dates, use functions such as `year(created_at)`, `strftime(created_at, '%Y-%m')` and `date_diff('day', a, b)`.
 
 ### Cached Query Results
 
