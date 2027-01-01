@@ -3,7 +3,9 @@ title: "Querying Existing Query Results"
 sidebar_position: 2
 ---
 
-The **Query Results Data Source** (QRDS) lets you run queries against results from your other Data Sources. Use it to join data from multiple databases or perform post-processing. Fanar uses an in-memory SQLite database to make this possible. As a result, queries against large result sets may fail if Fanar runs out of memory.
+The **Query Results Data Source** (QRDS) lets you run queries against results from your other Data Sources. Use it to join data from multiple databases or perform post-processing. These queries run in [DuckDB](https://duckdb.org), an analytical database built into Fanar, so there is nothing to install.
+
+DuckDB reads only the columns a query needs, so aggregating millions of rows is fast. Returning millions of rows is not: they all have to fit in Fanar's memory, so filter or aggregate large results.
 
 ### Setup
 
@@ -22,7 +24,7 @@ Most organizations only require **one** Query Results data source.
 
 ### Querying
 
-The QRDS accepts [SQLite query syntax](https://sqlite.org/lang.html):
+The QRDS accepts [DuckDB SQL](https://duckdb.org/docs/stable/sql/introduction):
 
 ```
 SELECT
@@ -39,6 +41,43 @@ Your other queries are like "tables" to the QRDS. Each one is aliased as `query_
 The query alias like `query_49588` _must_ appear on the same line as its associated `FROM` or `JOIN` keyword.
 :::
 
+
+A query can only read the results of your other queries. DuckDB features that read files, attach databases or load extensions are turned off.
+
+### Column Names
+
+Some column names change so that you can use them in SQL:
+
+- Spaces, dots, colons and double quotes become underscores: `order date` becomes `order_date`.
+- DuckDB ignores upper and lower case. If two columns end up with the same name, the second gets a number: `id` and `ID` become `id` and `ID_1`.
+
+### Column Types
+
+DuckDB detects each column's type from all of its values, with two exceptions:
+
+- A column your data source reports as a date or datetime stays one.
+- A column that mixes numbers and text becomes text.
+
+Text in which every value looks like a date, such as `2024-01-15`, becomes a date. To choose the type yourself, convert the column with `::`:
+
+```sql
+SELECT
+	created_at::date AS day,
+	try_cast(amount AS double) AS amount
+FROM query_123
+WHERE created_at::text LIKE '2024%'
+```
+
+`try_cast` returns `NULL` for values it can't convert, where `::` fails the query.
+
+Nested values keep their structure. If `address` holds `{"city": "Berlin"}` and `tags` holds a list, use `address.city` and `tags[1]`. Lists start at 1.
+
+### Good to Know
+
+- Dividing whole numbers keeps the decimals: `5 / 2` returns `2.5`. Use `5 // 2` for whole-number division.
+- Use single quotes for text: `WHERE name = 'Ada'`. Double quotes are for column names.
+- Every selected column must also be in `GROUP BY` or inside an aggregate such as `max()`.
+- To work with dates, use functions such as `year(created_at)`, `strftime(created_at, '%Y-%m')` and `date_diff('day', a, b)`.
 
 ### Cached Query Results
 
