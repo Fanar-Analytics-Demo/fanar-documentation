@@ -36,6 +36,11 @@ This means prompt changes can be made and rolled out from Langfuse without
 redeploying Fanar — but it also means Langfuse availability is on the critical path
 for the agent.
 
+One prompt has no fallback and must exist before the feature works:
+`agents/flag_judge`, used by [agents](../ask/agents.md) that only send when something
+is flagged. It takes two variables, `instructions` and `answer`, and must return
+structured output with a boolean `flagged` and a string `reason`.
+
 ## Tracing
 
 When enabled, agent workflow steps are traced to the configured Langfuse project,
@@ -56,6 +61,7 @@ built-in default.
 | `VISUALIZATION` | Visualization generation and editing |
 | `COPILOT` | Copilot query editing |
 | `QUERY_SEMANTIC` | Saved-query semantic index descriptions |
+| `AGENT_FLAG_JUDGE` | The judge that decides whether an agent run's answer is worth sending |
 
 So `SQL_GENERATION_MODEL_NAME=gpt-5` overrides the SQL generation model, and
 `SQL_GENERATION_MODEL_TEMPERATURE` its temperature.
